@@ -7,7 +7,7 @@ require (
 	github.com/go-webauthn/webauthn v0.18.2
 	github.com/miekg/dns v1.1.74
 	github.com/pkg/sftp v1.13.13
-	golang.org/x/crypto v0.61.0
+	golang.org/x/crypto v0.62.0
 	rsc.io/qr v0.2.0
 	software.sslmate.com/src/go-pkcs12 v0.8.0
 )
