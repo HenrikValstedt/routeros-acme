@@ -5,11 +5,11 @@ go 1.27.0
 require (
 	github.com/go-acme/lego/v4 v4.35.2
 	github.com/go-webauthn/webauthn v0.18.2
-	github.com/miekg/dns v1.1.73
-	github.com/pkg/sftp v1.13.12
-	golang.org/x/crypto v0.59.0
+	github.com/miekg/dns v1.1.74
+	github.com/pkg/sftp v1.13.13
+	golang.org/x/crypto v0.61.0
 	rsc.io/qr v0.2.0
-	software.sslmate.com/src/go-pkcs12 v0.7.4
+	software.sslmate.com/src/go-pkcs12 v0.8.0
 )
 
 require (
@@ -17,7 +17,7 @@ require (
 	github.com/bodgit/tsig v1.2.2 // indirect
 	github.com/cenkalti/backoff/v5 v5.0.3 // indirect
 	github.com/fxamacker/cbor/v2 v2.9.4 // indirect
-	github.com/go-jose/go-jose/v4 v4.1.4 // indirect
+	github.com/go-jose/go-jose/v4 v4.1.6 // indirect
 	github.com/go-logr/logr v1.4.3 // indirect
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
 	github.com/go-webauthn/x v0.3.1 // indirect
@@ -39,14 +39,14 @@ require (
 	github.com/philhofer/fwd v1.2.0 // indirect
 	github.com/tinylib/msgp v1.6.4 // indirect
 	github.com/x448/float16 v0.8.4 // indirect
-	golang.org/x/mod v0.42.0 // indirect
-	golang.org/x/net v0.62.0 // indirect
+	golang.org/x/mod v0.44.0 // indirect
+	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
-	golang.org/x/sys v0.50.0 // indirect
-	golang.org/x/telemetry v0.0.0-20261010193011-f71dc92da45e // indirect
-	golang.org/x/text v0.44.0 // indirect
-	golang.org/x/tools v0.52.0 // indirect
-	golang.org/x/vuln v1.9.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
+	golang.org/x/telemetry v0.0.0-20261209163622-71384a4e5764 // indirect
+	golang.org/x/text v0.45.0 // indirect
+	golang.org/x/tools v0.54.0 // indirect
+	golang.org/x/vuln v1.11.0 // indirect
 )
 
 tool golang.org/x/vuln/cmd/govulncheck
