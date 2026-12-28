@@ -1,7 +1,7 @@
 # Screenshots
 
 Example screens of RouterOS ACME on a regular browser (1280×860) and a phone (390×844, iPhone size).
-The data is demo data. The enrollment screens and log show a real run against a RouterOS 7.25.1 test VM.
+All names, addresses and keys are example data.
 
 Open [`index.html`](index.html) in a browser for a clickable gallery.
 
@@ -49,6 +49,15 @@ Open [`index.html`](index.html) in a browser for a clickable gallery.
 ### Devices after enroll
 ![Devices after enroll](desktop-14-devices-after-enroll.png)
 
+### DNS servers
+![DNS servers](desktop-15-dns.png)
+
+### Local DNS record
+![Local DNS record](desktop-16-device-dns-record.png)
+
+### Manual device
+![Manual device](desktop-17-manual-device.png)
+
 ## Phone
 
 <p>
@@ -64,4 +73,6 @@ Open [`index.html`](index.html) in a browser for a clickable gallery.
   <img src="phone-10-enroll-3-result.png" alt="Enroll device – 3. result" title="Enroll device – 3. result" width="260">
   <img src="phone-11-certificates-dark.png" alt="Certificates (dark mode)" title="Certificates (dark mode)" width="260">
   <img src="phone-12-devices-dark.png" alt="Devices (dark mode)" title="Devices (dark mode)" width="260">
+  <img src="phone-13-dns.png" alt="DNS servers" title="DNS servers" width="260">
+  <img src="phone-14-device-dns-record.png" alt="Local DNS record" title="Local DNS record" width="260">
 </p>
