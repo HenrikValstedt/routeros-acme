@@ -146,10 +146,11 @@ func readAddresses(api *apiClient) ([]DevAddr, error) {
 		}
 		rows, err := api.run(path, "=.proplist=address,interface,dynamic,disabled,invalid")
 		if err != nil {
-			if fam == 6 {
-				continue // IPv6 turned off on the device
+			var trap *apiError
+			if fam == 6 && errors.As(err, &trap) {
+				continue // the device answered: it has no IPv6
 			}
-			return nil, err
+			return nil, err // e.g. the connection was lost: that says nothing about its addresses
 		}
 		for _, r := range rows {
 			if r["disabled"] == "true" || r["invalid"] == "true" {

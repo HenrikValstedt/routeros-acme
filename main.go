@@ -754,6 +754,9 @@ func (a *app) deleteRouter(w http.ResponseWriter, r *http.Request) {
 		return nil
 	})
 	a.mgr.logf("device %q %s by %s", dev.Name, msg, currentUser(r).Username)
+	if dev.DNS != nil {
+		a.mgr.Go(a.mgr.syncDNS) // its local DNS record goes now, not at the next check
+	}
 	writeJSON(w, msg)
 }
 
