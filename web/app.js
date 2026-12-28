@@ -384,13 +384,14 @@ const isUpToDate = r => { const c = S.certs.find(c => c.id === r.certId); return
 function renderStats() {
   const valid = S.certs.filter(c => hasT(c.notAfter) && daysLeft(c) >= 0).length;
   const soon = S.certs.filter(c => hasT(c.notAfter) && daysLeft(c) < (S.mail?.warnDays || 14)).length;
-  const upd = S.routers.filter(isUpToDate).length;
-  const probs = S.certs.filter(c => c.lastError).length + S.routers.filter(r => r.lastError || !r.enrolled).length;
+  const managed = S.routers.filter(r => !r.manual); // nothing is deployed to manual devices
+  const upd = managed.filter(isUpToDate).length;
+  const probs = S.certs.filter(c => c.lastError).length + S.routers.filter(r => r.lastError || (!r.enrolled && !r.manual)).length;
   const tile = (cls, ic, n, t) => `<div class="stat"><span class="si ${cls}">${icon(ic)}</span><div><b>${n}</b><span>${t}</span></div></div>`;
   $('#stats').innerHTML =
     tile('acc', 'cert', `${valid}<small class="muted u-fs13"> / ${S.certs.length}</small>`, 'Valid certificates') +
     tile(soon ? 'warn' : 'ok', 'clock', soon, 'Expiring soon') +
-    tile('acc', 'router', `${upd}<small class="muted u-fs13"> / ${S.routers.length}</small>`, 'Devices up to date') +
+    tile('acc', 'router', `${upd}<small class="muted u-fs13"> / ${managed.length}</small>`, 'Devices up to date') +
     tile(probs ? 'err' : 'ok', 'alert', probs, probs === 1 ? 'Needs attention' : 'Need attention');
 }
 const cell = (label, html, cls = '') => `<td data-label="${label}" class="${cls}"><div class="v">${html}</div></td>`;
