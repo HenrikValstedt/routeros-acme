@@ -68,24 +68,11 @@ records are always exact names (the device's DNS name, chosen at enrollment or o
 device), also when the certificate is a wildcard. A wildcard DNS record is only offered with
 a clear warning, and only if no other records exist under it.
 
-## Resolver check (built on dev, 2026-11-17)
+## Resolver check (removed before release, 2026-12-28)
 
-For a DNS server that copies its records to resolvers (the product owner's setup: a primary
-that isn't a resolver, synced to the resolvers every 5 minutes), the DNS tab takes the
-resolvers and an allowed sync delay (default 10 minutes, per server). Resolvers are either
-**enrolled MikroTik devices**, checked by reading their static DNS list over the API (read
-only; the primary needs no `allow-remote-requests`), or **IP addresses**, asked over DNS.
-After each change the app checks whether the records arrived and removed addresses are gone:
-
-- all there: green, "✓ on all resolvers";
-- not yet, within the grace period: yellow, "copying to the resolvers (3 of 10 min)";
-- still not after it: red, "not on all resolvers" with what is wrong where, an e-mail
-  (follows *Renewal failed or needed early*) and a log line;
-- a resolver that loses a record later gets its own grace period.
-
-A watcher checks every minute while copying (every 5 while late), so red shows within the
-grace period plus a minute. The app's container must be allowed to send DNS queries to the
-resolvers.
+An earlier dev build could check whether records written to a primary had reached the resolvers
+that copy from it. **Decided:** left out, because it wasn't good enough yet and mostly fitted one
+particular setup. The code is in the git history (`resolvers.go`, commit e86069c).
 
 ## Two installations on one DNS server
 

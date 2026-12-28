@@ -32,10 +32,9 @@ type DNSRecord struct {
 	Skip   []string   `json:"skip,omitempty"`   // DNS servers (router ids) it isn't written to
 
 	// status, maintained by the app
-	Addrs     []string  `json:"addrs,omitempty"` // the addresses in the record at the last sync
-	Error     string    `json:"error,omitempty"` // conflicts or problems at the last sync
-	Synced    time.Time `json:"synced,omitzero"`
-	Resolvers string    `json:"resolvers,omitempty"` // "copying", or why the resolvers are late ("" = fine or not checked)
+	Addrs  []string  `json:"addrs,omitempty"` // the addresses in the record at the last sync
+	Error  string    `json:"error,omitempty"` // conflicts or problems at the last sync
+	Synced time.Time `json:"synced,omitzero"`
 }
 
 // AddrPick selects a device's addresses by interface and family, so the record follows
@@ -62,21 +61,6 @@ type DNSServer struct {
 	LastError string    `json:"lastError,omitempty"`
 	Records   int       `json:"records"`
 	Conflicts []string  `json:"conflicts,omitempty"`
-	Blocked   []string  `json:"blocked,omitempty"` // names not written because of a conflict
-
-	// Resolvers that copy their records from this server (e.g. a primary that isn't a
-	// resolver itself). When set, the app checks whether the records arrived: enrolled
-	// MikroTik devices by reading their static DNS list over the API, others by asking
-	// them over DNS.
-	ResolverDevices []string `json:"resolverDevices,omitempty"` // router ids
-	Resolvers       []string `json:"resolvers,omitempty"`       // ip or [ip]:port
-	Grace           int      `json:"graceMinutes,omitempty"`    // allowed sync delay
-	// status of the resolver check (resolvers.go)
-	Since           map[string]time.Time `json:"since,omitempty"`         // name -> waiting for the resolvers since
-	Gone            map[string][]string  `json:"gone,omitempty"`          // name -> removed addresses that must disappear there
-	ResolverState   string               `json:"resolverState,omitempty"` // ok | copying | late
-	ResolverIssues  []string             `json:"resolverIssues,omitempty"`
-	ResolverChecked time.Time            `json:"resolverChecked,omitzero"`
 }
 
 const (
@@ -86,7 +70,7 @@ const (
 
 // dnsComment marks a record as made by installation inst, for device deviceID, on DNS
 // server serverID. The server is part of it because a server can also receive copies of
-// another server's records (a primary synced to resolvers): those are left alone.
+// another server's records (routers that sync their DNS lists): those are left alone.
 func dnsComment(inst, deviceID, serverID string) string {
 	return dnsCommentPrefix + inst + "/" + deviceID + "@" + serverID + " - managed by RouterOS ACME, do not edit"
 }
@@ -350,8 +334,6 @@ func (m *Manager) syncDNS() {
 		err       string
 		records   int
 		conflicts []string
-		blocked   []string
-		changed   []dnsWant // records added (Addr) or removed (Addr, Device "")
 	}
 	results := map[string]result{}
 	for _, s := range cfg.DNSServers {
@@ -363,14 +345,13 @@ func (m *Manager) syncDNS() {
 			results[s.RouterID] = result{err: "the device is not enrolled"}
 			continue
 		}
-		p, removed, err := m.syncServer(r, dnsWants(cfg, s.RouterID))
-		res := result{records: p.Records, changed: append(slices.Clone(p.Add), removed...)}
+		p, err := m.syncServer(r, dnsWants(cfg, s.RouterID))
+		res := result{records: p.Records}
 		if err != nil {
 			res.err = err.Error()
 			m.logf("[%s] local DNS: %v", r.Name, err)
 		}
 		for _, c := range p.Conflicts {
-			res.blocked = append(res.blocked, c.Name)
 			res.conflicts = append(res.conflicts, c.Name+": "+c.Text)
 			conflicts[c.Name] = append(conflicts[c.Name], r.Name+": "+c.Text)
 		}
@@ -383,9 +364,6 @@ func (m *Manager) syncDNS() {
 		for _, s := range cf.DNSServers {
 			if res, ok := results[s.RouterID]; ok {
 				s.LastSync, s.LastError, s.Records, s.Conflicts = now, res.err, res.records, res.conflicts
-				slices.Sort(res.blocked)
-				s.Blocked = slices.Compact(res.blocked)
-				noteChanges(s, res.changed, now)
 			}
 		}
 		for _, r := range cf.Routers {
@@ -414,9 +392,6 @@ func (m *Manager) syncDNS() {
 		}
 		return nil
 	})
-
-	// 4. did the records reach the resolvers that copy from these servers?
-	m.verifyResolvers()
 }
 
 // deviceAddresses reads a device's addresses and remembers them.
@@ -439,20 +414,19 @@ func (m *Manager) deviceAddresses(r *Router) ([]DevAddr, error) {
 	return addrs, nil
 }
 
-// syncServer applies the plan for one DNS server. It also returns the records it removed.
-func (m *Manager) syncServer(r *Router, wants []dnsWant) (dnsPlan, []dnsWant, error) {
+// syncServer applies the plan for one DNS server.
+func (m *Manager) syncServer(r *Router, wants []dnsWant) (dnsPlan, error) {
 	api, _, err := m.session(r)
 	if err != nil {
-		return dnsPlan{}, nil, err
+		return dnsPlan{}, err
 	}
 	defer api.Close()
 	rows, err := api.run("/ip/dns/static/print", "=.proplist=.id,name,type,address,cname,regexp,match-subdomain,disabled,comment")
 	if err != nil {
-		return dnsPlan{}, nil, fmt.Errorf("reading the static DNS records: %w", err)
+		return dnsPlan{}, fmt.Errorf("reading the static DNS records: %w", err)
 	}
 	inst := m.store.Snapshot().InstanceID
 	p := planDNS(rows, wants, inst, r.ID)
-	var removed []dnsWant
 	for _, id := range p.Remove {
 		var x map[string]string
 		for _, row := range rows {
@@ -462,9 +436,8 @@ func (m *Manager) syncServer(r *Router, wants []dnsWant) (dnsPlan, []dnsWant, er
 		}
 		what := x["name"] + " " + x["address"]
 		if _, err := api.run("/ip/dns/static/remove", "=.id="+id); err != nil {
-			return p, removed, fmt.Errorf("removing %s: %w", what, err)
+			return p, fmt.Errorf("removing %s: %w", what, err)
 		}
-		removed = append(removed, dnsWant{Name: strings.ToLower(x["name"]), Addr: x["address"]})
 		m.logf("[%s] local DNS: removed %s", r.Name, what)
 	}
 	for _, w := range p.Add {
@@ -474,11 +447,11 @@ func (m *Manager) syncServer(r *Router, wants []dnsWant) (dnsPlan, []dnsWant, er
 			if strings.Contains(err.Error(), "already exists") {
 				continue // the same name and address exists already (RouterOS takes no duplicates)
 			}
-			return p, removed, fmt.Errorf("adding %s %s: %w", w.Name, w.Addr, err)
+			return p, fmt.Errorf("adding %s %s: %w", w.Name, w.Addr, err)
 		}
 		m.logf("[%s] local DNS: added %s %s %s", r.Name, w.Name, rrType(w.Addr), w.Addr)
 	}
-	return p, removed, nil
+	return p, nil
 }
 
 // removeDNSRecords deletes every record the app made on a device (when it stops being a

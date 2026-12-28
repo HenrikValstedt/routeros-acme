@@ -220,11 +220,6 @@ Both steps ask for a fresh 2FA code. The records go to every DNS server, unless 
 have a DNS record with addresses you type in, and a certificate. Nothing is deployed to it: install the certificate
 yourself with [Export](#exporting-certificates), again after each renewal.
 
-**Resolvers that copy from a primary.** If your DNS server is a primary that other resolvers copy from, add the primary as
-the DNS server and list the others under **Resolvers**: enrolled MikroTik devices, or IP addresses that the app asks over
-DNS. The app then checks that each change arrives. Until the allowed sync delay (10 minutes by default) has passed, the
-status says *copying*. After that it turns red and you get an e-mail, if *Renewal failed or needed early* is on.
-
 ## E-mail: notifications, invitations, password reset
 
 Configure SMTP under **Settings → E-mail & notifications** and use **Send test e-mail** to check it. The test uses
