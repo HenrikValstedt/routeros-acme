@@ -12,6 +12,8 @@ and is inspired by that project (see [Credits](#credits)).
   communication goes over the encrypted RouterOS API (api-ssl) with certificate pinning. No admin credentials are stored.
 - DNS-01 validation through **Cloudflare**, **Namecheap**, **your own DNS server** (RFC 2136) or **acme-dns** (works with any DNS host),
   so wildcards work and nothing has to be exposed to the internet.
+- **Local DNS records** (optional): the app can write each device's name to the MikroTik routers that serve DNS on your LAN,
+  so `https://gw.example.com` works inside the network.
 - Certificates and routers are configured separately. One cert (e.g. `*.example.com`) can go to several routers and is issued only once.
 - Runs on `linux/amd64`, `linux/arm64` and `linux/arm/v7` (Raspberry Pi etc).
 
@@ -146,6 +148,17 @@ of a domain, so the app reads all records, adds or removes the `_acme-challenge`
 New records can take a few minutes to show up: renewals wait up to 10 minutes, and **Test** (which waits 40 seconds)
 may report that the record isn't served yet even though the credentials work.
 
+Namecheap support is community-tested: certificates for single names (`router.example.com`) work, and the domain's TXT
+records and email forwarding were still there afterwards. **Not tested yet:**
+
+- **Custom mail servers (MX records).** The app writes the whole record list back without Namecheap's separate mail
+  setting, and we don't know how Namecheap treats custom MX records then. Write down your records and mail settings
+  first, and check them after the first **Test**.
+- **Certificates for `*.example.com` or `example.com` itself.** A temporary `_acme-challenge` TXT record may be left
+  behind. It does no harm and can be deleted by hand.
+
+If you try either, please [open an issue](https://github.com/HenrikValstedt/routeros-acme/issues) and say how it went.
+
 **Own DNS server (RFC 2136).** The server must be the public, authoritative server for the zones (or their hidden
 primary), because Let's Encrypt checks the records from the internet. Create a TSIG key and allow it to update only
 `_acme-challenge` TXT records, for example with BIND:
@@ -178,6 +191,39 @@ Until a name's CNAME exists, the app doesn't ask Let's Encrypt for that certific
 against the rate limits. Opening the acme-dns server's address in a browser shows *404 Not Found*: that's normal, it
 only answers the app. A wildcard and its base name (`*.example.com` and `example.com`) share one CNAME. After that,
 renewals only talk to the acme-dns server.
+
+## Local DNS records
+
+A certificate is for a name, so `https://192.168.88.1` still gives a browser warning. With local DNS records the app
+writes each device's name and addresses to the MikroTik routers that serve DNS on your LAN, so `https://gw.example.com`
+works inside the network. This is optional, and separate from the *DNS accounts* above, which are for Let's Encrypt.
+
+1. **Add a DNS server** under **DNS → Add DNS server**. Pick an enrolled router that your clients use for DNS (it needs
+   `/ip dns set allow-remote-requests=yes`, which the app doesn't change; keep port 53 closed to the internet).
+2. **Give a device a name** under **Devices → Edit → Local DNS record**, and tick the addresses to publish. The dialog
+   says whether the chosen certificate covers the name.
+
+Both steps ask for a fresh 2FA code. The records go to every DNS server, unless you untick one for that device.
+
+- **Records follow the device.** You pick addresses by interface, so a new address there (DHCP, for example) reaches the
+  record at the next check. IPv4 and IPv6 both work. Records have a TTL of 5 minutes.
+- **The app only touches its own records,** marked with the comment `RouterOS ACME dns:…`. If someone else's record
+  exists for the name, or a wildcard or regexp record covers it, nothing new is written and the conflict is shown.
+- **Names are exact,** also when the certificate is a wildcard.
+- **Removing** the device, or turning the option off, removes its records. Removing a DNS server removes all of the app's
+  records from it. If the router can't be reached when you remove it as a DNS server, delete them there by hand.
+
+> **Clients that use their own DNS don't see these records:** browsers with "secure DNS" (DNS over HTTPS) turned on, some
+> phones, and devices with a fixed DNS server. They get the public answer, or none.
+
+**Manual devices.** With **Devices → Add manual device** you can add a NAS, printer or server that isn't a MikroTik. It can
+have a DNS record with addresses you type in, and a certificate. Nothing is deployed to it: install the certificate
+yourself with [Export](#exporting-certificates), again after each renewal.
+
+**Resolvers that copy from a primary.** If your DNS server is a primary that other resolvers copy from, add the primary as
+the DNS server and list the others under **Resolvers**: enrolled MikroTik devices, or IP addresses that the app asks over
+DNS. The app then checks that each change arrives. Until the allowed sync delay (10 minutes by default) has passed, the
+status says *copying*. After that it turns red and you get an e-mail, if *Renewal failed or needed early* is on.
 
 ## E-mail: notifications, invitations, password reset
 

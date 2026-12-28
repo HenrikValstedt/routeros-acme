@@ -134,6 +134,7 @@ figcaption{font-size:13px;color:var(--muted);margin-top:8px;text-align:center}
 
 /* daily */
 .daily{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.daily .wide{grid-column:1/-1}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;display:grid;gap:8px;align-content:start}
 .tile .big{font:800 30px var(--font);letter-spacing:-.03em;color:var(--accent);font-variant-numeric:tabular-nums}
 .tile p{color:var(--muted);font-size:15px}
@@ -215,7 +216,7 @@ html{scroll-behavior:smooth;scroll-padding-top:70px}
     <div>
       <div class="eyebrow">Self-hosted · one small container · v1.7.3</div>
       <h1 style="margin-top:12px">Let's Encrypt for your <span>MikroTik routers</span>, without the scripts.</h1>
-      <p class="lede">RouterOS ACME issues and renews certificates through DNS validation (Cloudflare, your own DNS server, or acme-dns for any DNS host) and installs them on your routers over the encrypted RouterOS API. You enroll each router once from the web UI. After that it runs by itself.</p>
+      <p class="lede">RouterOS ACME issues and renews certificates through DNS validation (Cloudflare, Namecheap, your own DNS server, or acme-dns for any DNS host) and installs them on your routers over the encrypted RouterOS API. You enroll each router once from the web UI. After that it runs by itself.</p>
       <div class="chips">
         <span class="chip">Wildcard certificates</span><span class="chip">RouterOS 7</span><span class="chip">amd64 · arm64 · armv7</span><span class="chip">~17 MB</span>
       </div>
@@ -235,7 +236,7 @@ html{scroll-behavior:smooth;scroll-padding-top:70px}
       <p class="lede">It replaces a container per router with a single service that knows all your certificates and devices. Inspired by <a href="https://hub.docker.com/r/foorschtbar/routeros-letsencrypt" target="_blank" rel="noopener">foorschtbar/routeros-letsencrypt</a>.</p></div>
     <div class="features">
       <div class="feat"><span class="ic"><svg><use href="#i-cert"/></svg></span><h3>Certificates via DNS</h3>
-        <p>Let's Encrypt validates through a TXT record at Cloudflare, on your own DNS server (RFC 2136), or via acme-dns for any DNS host, so wildcards work and nothing has to be open to the internet. One wildcard can serve many routers.</p></div>
+        <p>Let's Encrypt validates through a TXT record at Cloudflare or Namecheap, on your own DNS server (RFC 2136), or via acme-dns for any DNS host, so wildcards work and nothing has to be open to the internet. One wildcard can serve many routers.</p></div>
       <div class="feat"><span class="ic"><svg><use href="#i-router"/></svg></span><h3>Device enrollment</h3>
         <p>Connect a router once with an admin login. It gets a restricted service account, and from then on everything goes over api-ssl with a pinned certificate.</p></div>
       <div class="feat"><span class="ic"><svg><use href="#i-box"/></svg></span><h3>Automatic renewal</h3>
@@ -299,7 +300,7 @@ html{scroll-behavior:smooth;scroll-padding-top:70px}
 <section class="band" id="start">
   <div class="wrap">
     <div class="head"><div class="eyebrow">Get started</div><h2>Up and running in six steps</h2>
-      <p class="lede">You need Docker with Compose, a domain at Cloudflare, on your own DNS server or at any DNS host (with acme-dns), and a MikroTik router on RouterOS 7. No Docker host? It also runs as a container <a href="#routeros">on the router itself</a>.</p></div>
+      <p class="lede">You need Docker with Compose, a domain at Cloudflare or Namecheap, on your own DNS server or at any DNS host (with acme-dns), and a MikroTik router on RouterOS 7. No Docker host? It also runs as a container <a href="#routeros">on the router itself</a>.</p></div>
     <div class="steps">
 
       <div class="step">
@@ -328,7 +329,7 @@ docker compose logs | grep "Setup code"
         <div class="txt"><div class="num"></div><h3>Connect Let's Encrypt and your DNS</h3>
           <ul>
             <li>Enter the e-mail address for your Let's Encrypt account.</li>
-            <li>Under <b>DNS accounts</b>, add how the app creates DNS records: a <b>Cloudflare</b> API token (<b>Edit zone DNS</b> template), your <b>own DNS server</b> (RFC 2136 with a TSIG key), or <b>acme-dns</b> for any DNS host: you create one CNAME per name once, copied from the app with one click. Click <b>Test</b> to check it. Each certificate uses the right account automatically.</li>
+            <li>Under <b>DNS accounts</b>, add how the app creates DNS records: a <b>Cloudflare</b> API token (<b>Edit zone DNS</b> template), a <b>Namecheap</b> API key (read the <a href="https://github.com/HenrikValstedt/routeros-acme#dns-accounts">notes about mail and wildcards</a> first), your <b>own DNS server</b> (RFC 2136 with a TSIG key), or <b>acme-dns</b> for any DNS host: you create one CNAME per name once, copied from the app with one click. Click <b>Test</b> to check it. Each certificate uses the right account automatically.</li>
             <li>Tick <b>staging</b> while you test, so you don't hit Let's Encrypt rate limits.</li>
             <li>Optional: add SMTP for notifications, invitations and password reset.</li>
           </ul></div>
@@ -405,6 +406,7 @@ docker compose logs | grep "Setup code"
       <div class="tile"><div class="big">2 roles</div><h3>Admin and viewer</h3><p>Viewers see everything but can't change anything. The last admin can't be demoted or deleted.</p></div>
       <div class="tile"><div class="big">72 h</div><h3>E-mail invitations</h3><p>Invite by address and role. The person picks their own username and password. Forgot-password links last one hour.</p></div>
       <div class="tile"><div class="big">500</div><h3>Log lines</h3><p>Who did what and when: logins, enrollments, deploys, user changes. Viewers can read it too.</p></div>
+      <div class="tile wide"><div class="big">5 min</div><h3>Local DNS records</h3><p>Optional: the app writes each device's name to the routers that serve DNS on your LAN, so its https address works inside. Records follow address changes at each check, with a 5-minute TTL. Clients with their own secure DNS don't see them. <a href="https://github.com/HenrikValstedt/routeros-acme#local-dns-records">Set it up</a></p></div>
     </div>
   </div>
 </section>

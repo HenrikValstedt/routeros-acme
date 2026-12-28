@@ -86,7 +86,9 @@ the <code>_acme-challenge</code> TXT records with dynamic updates. The server mu
 Namecheap API Access</b>, turn the API <b>on</b> and add the <b>public IPv4 address</b> this app connects from under <b>Whitelisted IPs</b>.
 Namecheap only grants API access to accounts that meet its requirements (for example 20+ domains or $50 balance or spending).
 Note: Namecheap's API can only replace a domain's whole record list, so the app reads all records, adds or removes the
-<code>_acme-challenge</code> TXT record and writes them back. New records can take a few minutes to appear.`,
+<code>_acme-challenge</code> TXT record and writes them back. New records can take a few minutes to appear.
+<b>Not tested yet:</b> domains with custom mail servers (MX), and certificates for <code>*.example.com</code> or <code>example.com</code>
+itself. Note down your records first, and check them and your mail settings after the first <b>Test</b>.`,
 		Fields: []providerField{
 			{Key: "apiUser", Label: "API user", Placeholder: "your Namecheap username", Required: true},
 			{Key: "apiKey", Label: "API key", Secret: true, Required: true},
